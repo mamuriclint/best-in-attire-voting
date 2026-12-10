@@ -17,10 +17,20 @@
   .card h2 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
   .card .hint { font-size: 13px; color: #44506b; margin-bottom: 14px; }
   .step { display: inline-block; background: #0B1E3F; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; border-radius: 999px; padding: 3px 10px; margin-bottom: 10px; }
+  .progress { display: flex; gap: 6px; margin-bottom: 16px; }
+  .progress span { flex: 1; height: 6px; border-radius: 999px; background: #e3e3d8; }
+  .progress span.on { background: #FF7A1A; }
   .pick { width: 100%; font: inherit; font-size: 16px; font-weight: 500; padding: 14px; border: 2px solid #e3e3d8; border-radius: 14px; background: #F4F4ED; color: #0B1E3F; appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23FF7A1A' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; }
   .pick:focus { outline: none; border-color: #FF7A1A; }
-  .submit { width: 100%; font: inherit; font-size: 17px; font-weight: 700; padding: 16px; border: none; border-radius: 18px; background: #FF7A1A; color: #fff; cursor: pointer; }
-  .submit:disabled { opacity: .4; cursor: not-allowed; }
+  .poster { width: 100%; border-radius: 18px; display: block; margin-bottom: 16px; }
+  .desc { font-size: 14px; line-height: 1.55; color: #2a3550; margin-bottom: 10px; }
+  .desc strong { color: #0B1E3F; }
+  .rules { font-size: 14px; line-height: 1.6; color: #2a3550; padding-left: 20px; margin-bottom: 4px; }
+  .nav { display: flex; gap: 10px; }
+  .btn { flex: 1; font: inherit; font-size: 16px; font-weight: 700; padding: 15px; border: none; border-radius: 18px; cursor: pointer; }
+  .btn.next { background: #FF7A1A; color: #fff; }
+  .btn.back { background: #fff; color: #0B1E3F; border: 2px solid #e3e3d8; flex: 0 0 110px; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
   .msg { border-radius: 16px; padding: 14px 16px; font-size: 14px; margin-bottom: 16px; display: none; }
   .msg.error { background: #fde8e0; color: #8a2b00; display: block; }
   .msg.info { background: #e6ebf5; color: #0B1E3F; display: block; }
@@ -33,13 +43,17 @@
   .winner-card .cat { text-transform: uppercase; letter-spacing: .14em; font-size: 12px; font-weight: 700; color: #FF7A1A; margin-bottom: 6px; }
   .winner-card .name { font-size: 26px; font-weight: 800; line-height: 1.25; }
   .winner-card .votes { font-size: 13px; color: #44506b; margin-top: 6px; }
+  .review-row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #eee9dc; font-size: 14px; }
+  .review-row:last-child { border-bottom: none; }
+  .review-row .cat { color: #44506b; }
+  .review-row .who { font-weight: 700; text-align: right; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="kicker">Year End Party 2026</div>
   <h1>Best in Attire Voting</h1>
-  <p class="sub">Pick one name for each category. A name can only be picked once, so choose a different person for every category.</p>
+  <p class="sub">Each category will have one winner, chosen by the most votes.</p>
 
   <div id="msg" class="msg"></div>
 
@@ -53,22 +67,41 @@
     <p>Thank you for voting. Enjoy the party!</p>
   </div>
 
-  <form id="voteForm" class="hidden">
-    <div class="card">
-      <span class="step">Step 1</span>
-      <h2>Who Are You?</h2>
-      <p class="hint">Select your own name so we know who is voting.</p>
-      <select class="pick" id="voterSelect"></select>
+  <div id="wizard" class="hidden">
+    <div class="progress" id="progress"></div>
+    <div id="pageHolder"></div>
+    <div class="nav">
+      <button class="btn back hidden" id="backBtn" type="button">Back</button>
+      <button class="btn next" id="nextBtn" type="button" disabled>Next</button>
     </div>
-    <div id="categoryCards"></div>
-    <button class="submit" id="submitBtn" type="submit" disabled>Submit My Vote</button>
-  </form>
+  </div>
 </div>
 
+<script src="/images.js"></script>
 <script>
+  const CATEGORY_INFO = [
+    {
+      key: "bida",
+      who: "The employee who goes all-out dressing up as an iconic Filipino childhood figure or favorite character, think Jollibee, Hetty, Popo, Darna, Lastikman, Kuya Bodjie, or Batibot's Pong Pagong and Kiko Matsing.",
+      vibe: "High effort, hilarious, and guaranteed to get loud cheers from the crowd during the walk-off."
+    },
+    {
+      key: "batang",
+      who: "The person who nails that nostalgic neighborhood kid aesthetic, oversized cartoon graphic tees, jumper shorts, Good Morning towel tucked into the back of the shirt, rubber slippers (tsinelas), plastic hair clips, or classic elementary school uniforms with a giant backpack.",
+      vibe: "Relatable, easy to pull off with DIY items, and hits peak Filipino childhood nostalgia."
+    },
+    {
+      key: "birthday",
+      who: "The person dressed like the spoiled, hyperactive birthday kid of the hour, think frilly pastel dresses with matching oversized ribbons, mini barong or polo with suspenders, shiny black shoes with ruffled white socks, and a party hat.",
+      vibe: "Cute, stylish, and playful, perfect for colleagues who want to dress up neatly while still committing 100% to the bagets theme."
+    }
+  ];
+
   const state = { names: [], categories: [], votingOpen: false, votedNames: [] };
   let voter = "";
   let picks = ["", "", ""];
+  let page = 0; // 0 = guidelines + name, 1..3 = categories, 4 = review
+  const TOTAL_PAGES = 5;
 
   const msg = document.getElementById("msg");
   function showMsg(text, kind) {
@@ -95,22 +128,56 @@
     select.value = current;
   }
 
-  function renderVoters() {
-    const select = document.getElementById("voterSelect");
-    fillSelect(select, "Select your name", voter, state.votedNames,
-      (name) => state.votedNames.includes(name) ? "already voted" : "");
+  function renderProgress() {
+    const holder = document.getElementById("progress");
+    holder.innerHTML = "";
+    for (let i = 0; i < TOTAL_PAGES; i++) {
+      const span = document.createElement("span");
+      if (i <= page) span.className = "on";
+      holder.appendChild(span);
+    }
   }
 
-  function renderCategories() {
-    const holder = document.getElementById("categoryCards");
+  function pageValid() {
+    if (page === 0) return Boolean(voter) && !state.votedNames.includes(voter);
+    if (page >= 1 && page <= 3) return Boolean(picks[page - 1]);
+    return true;
+  }
+
+  function renderPage() {
+    renderProgress();
+    const holder = document.getElementById("pageHolder");
     holder.innerHTML = "";
-    state.categories.forEach((category, i) => {
-      const card = document.createElement("div");
-      card.className = "card";
+    const card = document.createElement("div");
+    card.className = "card";
+
+    if (page === 0) {
+      card.innerHTML =
+        "<span class='step'>Step 1 of " + TOTAL_PAGES + "</span>" +
+        "<h2>Voting Guidelines</h2>" +
+        "<ul class='rules'>" +
+        "<li>Each category will have one winner, chosen by the most votes.</li>" +
+        "<li>Vote for one person per category.</li>" +
+        "<li>You may vote for yourself, but only in one category.</li>" +
+        "</ul>" +
+        "<h2 style='margin-top:18px'>Who Are You?</h2>" +
+        "<p class='hint'>Select your own name so we know who is voting. One vote per person.</p>";
+      const select = document.createElement("select");
+      select.className = "pick";
+      fillSelect(select, "Select your name", voter, state.votedNames,
+        (name) => state.votedNames.includes(name) ? "already voted" : "");
+      select.addEventListener("change", () => { voter = select.value; clearMsg(); renderNav(); });
+      card.appendChild(select);
+    } else if (page >= 1 && page <= 3) {
+      const i = page - 1;
+      const info = CATEGORY_INFO[i];
       const pickedElsewhere = picks.filter((p, j) => j !== i && p);
       card.innerHTML =
-        "<span class='step'>Step " + (i + 2) + "</span>" +
-        "<h2>" + category + "</h2>" +
+        "<span class='step'>Step " + (page + 1) + " of " + TOTAL_PAGES + "</span>" +
+        "<h2>" + state.categories[i] + "</h2>" +
+        "<img class='poster' alt='" + state.categories[i] + "' src='" + window.CATEGORY_IMAGES[info.key] + "'>" +
+        "<p class='desc'><strong>Who wins:</strong> " + info.who + "</p>" +
+        "<p class='desc'><strong>Vibe:</strong> " + info.vibe + "</p>" +
         "<p class='hint'>Select one name for this category." +
         (pickedElsewhere.length ? " Names you already picked in another category are greyed out." : "") +
         "</p>";
@@ -118,36 +185,85 @@
       select.className = "pick";
       fillSelect(select, "Select a name", picks[i], pickedElsewhere,
         (name) => pickedElsewhere.includes(name) ? "picked in another category" : (name === voter ? "that is you" : ""));
-      select.addEventListener("change", () => { picks[i] = select.value; clearMsg(); renderAll(); });
+      select.addEventListener("change", () => { picks[i] = select.value; clearMsg(); renderNav(); });
       card.appendChild(select);
-      holder.appendChild(card);
-    });
+    } else {
+      let rows = "<div class='review-row'><span class='cat'>Voting as</span><span class='who'>" + voter + "</span></div>";
+      state.categories.forEach((category, i) => {
+        rows += "<div class='review-row'><span class='cat'>" + category + "</span><span class='who'>" + picks[i] + "</span></div>";
+      });
+      card.innerHTML =
+        "<span class='step'>Step " + TOTAL_PAGES + " of " + TOTAL_PAGES + "</span>" +
+        "<h2>Review Your Vote</h2>" +
+        "<p class='hint'>Check your picks before submitting. You can go back to change them.</p>" +
+        rows;
+    }
+
+    holder.appendChild(card);
+    renderNav();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function renderAll() {
-    renderVoters();
-    renderCategories();
-    const ready = voter && picks.every(Boolean) && !state.votedNames.includes(voter);
-    document.getElementById("submitBtn").disabled = !ready;
+  function renderNav() {
+    const back = document.getElementById("backBtn");
+    const next = document.getElementById("nextBtn");
+    back.classList.toggle("hidden", page === 0);
+    next.textContent = page === TOTAL_PAGES - 1 ? "Submit My Vote" : "Next";
+    next.disabled = !pageValid();
   }
+
+  document.getElementById("backBtn").addEventListener("click", () => {
+    if (page > 0) { page--; clearMsg(); renderPage(); }
+  });
+
+  document.getElementById("nextBtn").addEventListener("click", async () => {
+    if (page < TOTAL_PAGES - 1) {
+      page++;
+      clearMsg();
+      renderPage();
+      return;
+    }
+    const btn = document.getElementById("nextBtn");
+    btn.disabled = true;
+    btn.textContent = "Submitting…";
+    try {
+      const res = await fetch("/api/vote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ voter, picks }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Your vote could not be saved.");
+      document.getElementById("wizard").classList.add("hidden");
+      clearMsg();
+      document.getElementById("doneCard").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      showMsg(err.message, "error");
+      btn.textContent = "Submit My Vote";
+      renderNav();
+    }
+  });
 
   function showWinners(results) {
     const holder = document.getElementById("winnersCard");
     holder.innerHTML = "<div class='card done'><div class='big'>🏆</div>" +
       "<h2>Best in Attire Winners</h2><p>Voting is closed. Here are the winners.</p></div>";
-    for (const section of results) {
+    results.forEach((section, i) => {
       const card = document.createElement("div");
       card.className = "card winner-card";
       const names = section.winners.map((w) => "👑 " + w.name).join("<br>");
       const count = section.winners.length ? section.winners[0].count : 0;
-      card.innerHTML = "<div class='cat'>" + section.category + "</div>" +
+      card.innerHTML =
+        "<img class='poster' alt='" + section.category + "' src='" + window.CATEGORY_IMAGES[CATEGORY_INFO[i].key] + "'>" +
+        "<div class='cat'>" + section.category + "</div>" +
         "<div class='name'>" + (names || "No winner") + "</div>" +
         (section.winners.length
           ? "<div class='votes'>" + count + (count === 1 ? " vote" : " votes") +
             (section.winners.length > 1 ? " each, tied" : "") + "</div>"
           : "");
       holder.appendChild(card);
-    }
+    });
     holder.classList.remove("hidden");
   }
 
@@ -170,42 +286,13 @@
         }
         return;
       }
-      document.getElementById("voteForm").classList.remove("hidden");
-      renderAll();
+      document.getElementById("wizard").classList.remove("hidden");
+      renderPage();
     } catch (err) {
       document.getElementById("loading").classList.add("hidden");
       showMsg(err.message, "error");
     }
   }
-
-  document.getElementById("voterSelect").addEventListener("change", (e) => {
-    voter = e.target.value;
-    clearMsg();
-    renderAll();
-  });
-  document.getElementById("voteForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const btn = document.getElementById("submitBtn");
-    btn.disabled = true;
-    btn.textContent = "Submitting…";
-    try {
-      const res = await fetch("/api/vote", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ voter, picks }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Your vote could not be saved.");
-      document.getElementById("voteForm").classList.add("hidden");
-      clearMsg();
-      document.getElementById("doneCard").classList.remove("hidden");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch (err) {
-      showMsg(err.message, "error");
-      btn.textContent = "Submit My Vote";
-      renderAll();
-    }
-  });
 
   load();
 </script>
