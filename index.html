@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Best in Attire Voting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Poppins", sans-serif; background: #F4F4ED; color: #0B1E3F; min-height: 100vh; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+  .kicker { text-transform: uppercase; letter-spacing: .18em; font-size: 12px; font-weight: 700; color: #FF7A1A; text-align: center; }
+  h1 { font-size: 32px; font-weight: 800; text-align: center; margin: 6px 0 8px; }
+  .sub { text-align: center; font-size: 14px; color: #44506b; margin-bottom: 24px; }
+  .card { background: #fff; border-radius: 24px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 14px rgba(11,30,63,.07); }
+  .card h2 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .card .hint { font-size: 13px; color: #44506b; margin-bottom: 14px; }
+  .step { display: inline-block; background: #0B1E3F; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; border-radius: 999px; padding: 3px 10px; margin-bottom: 10px; }
+  .search { width: 100%; font: inherit; font-size: 15px; padding: 12px 14px; border: 2px solid #e3e3d8; border-radius: 14px; margin-bottom: 12px; background: #F4F4ED; color: #0B1E3F; }
+  .search:focus { outline: none; border-color: #FF7A1A; }
+  .names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 320px; overflow-y: auto; padding-right: 2px; }
+  @media (max-width: 420px) { .names { grid-template-columns: 1fr; } }
+  .name-btn { font: inherit; font-size: 14px; font-weight: 500; text-align: left; padding: 12px 14px; border: 2px solid #e3e3d8; border-radius: 14px; background: #fff; color: #0B1E3F; cursor: pointer; }
+  .name-btn:hover:not(:disabled) { border-color: #FF7A1A; }
+  .name-btn.selected { background: #0B1E3F; border-color: #0B1E3F; color: #fff; font-weight: 600; }
+  .name-btn:disabled { opacity: .35; cursor: not-allowed; text-decoration: line-through; }
+  .name-btn .tag { display: block; font-size: 11px; font-weight: 600; color: #FF7A1A; text-decoration: none; }
+  .name-btn.selected .tag { color: #FFB37E; }
+  .submit { width: 100%; font: inherit; font-size: 17px; font-weight: 700; padding: 16px; border: none; border-radius: 18px; background: #FF7A1A; color: #fff; cursor: pointer; }
+  .submit:disabled { opacity: .4; cursor: not-allowed; }
+  .msg { border-radius: 16px; padding: 14px 16px; font-size: 14px; margin-bottom: 16px; display: none; }
+  .msg.error { background: #fde8e0; color: #8a2b00; display: block; }
+  .msg.info { background: #e6ebf5; color: #0B1E3F; display: block; }
+  .done { text-align: center; padding: 40px 20px; }
+  .done .big { font-size: 44px; margin-bottom: 10px; }
+  .done h2 { font-size: 24px; font-weight: 800; margin-bottom: 8px; }
+  .done p { font-size: 14px; color: #44506b; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Year End Party 2026</div>
+  <h1>Best in Attire Voting</h1>
+  <p class="sub">Pick one name for each category. A name can only be picked once, so choose a different person for every category.</p>
+
+  <div id="msg" class="msg"></div>
+
+  <div id="loading" class="card done"><p>Loading the voting form…</p></div>
+
+  <div id="doneCard" class="card done hidden">
+    <div class="big">🎉</div>
+    <h2>Vote Counted</h2>
+    <p>Thank you for voting. Enjoy the party!</p>
+  </div>
+
+  <form id="voteForm" class="hidden">
+    <div class="card">
+      <span class="step">Step 1</span>
+      <h2>Who Are You?</h2>
+      <p class="hint">Tap your own name so we know who is voting.</p>
+      <input class="search" id="voterSearch" type="text" placeholder="Search your name" autocomplete="off">
+      <div class="names" id="voterList"></div>
+    </div>
+    <div id="categoryCards"></div>
+    <button class="submit" id="submitBtn" type="submit" disabled>Submit My Vote</button>
+  </form>
+</div>
+
+<script>
+  const state = { names: [], categories: [], votingOpen: false, votedNames: [] };
+  let voter = "";
+  let picks = ["", "", ""];
+
+  const msg = document.getElementById("msg");
+  function showMsg(text, kind) {
+    msg.textContent = text;
+    msg.className = "msg " + kind;
+    if (kind === "error") window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function clearMsg() { msg.className = "msg"; msg.textContent = ""; }
+
+  function nameButton(name, selected, disabled, tag, onClick) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "name-btn" + (selected ? " selected" : "");
+    btn.disabled = disabled;
+    btn.textContent = name;
+    if (tag) {
+      const span = document.createElement("span");
+      span.className = "tag";
+      span.textContent = tag;
+      btn.appendChild(span);
+    }
+    btn.addEventListener("click", onClick);
+    return btn;
+  }
+
+  function renderVoters() {
+    const q = document.getElementById("voterSearch").value.trim().toLowerCase();
+    const list = document.getElementById("voterList");
+    list.innerHTML = "";
+    for (const name of state.names) {
+      if (q && !name.toLowerCase().includes(q)) continue;
+      const alreadyVoted = state.votedNames.includes(name);
+      list.appendChild(nameButton(
+        name,
+        voter === name,
+        alreadyVoted && voter !== name,
+        alreadyVoted ? "Already voted" : "",
+        () => { voter = voter === name ? "" : name; clearMsg(); renderAll(); }
+      ));
+    }
+    if (!list.children.length) list.innerHTML = "<p class='hint'>No name matches your search.</p>";
+  }
+
+  function renderCategories() {
+    const holder = document.getElementById("categoryCards");
+    holder.innerHTML = "";
+    state.categories.forEach((category, i) => {
+      const card = document.createElement("div");
+      card.className = "card";
+      const pickedElsewhere = picks.filter((p, j) => j !== i && p);
+      card.innerHTML =
+        "<span class='step'>Step " + (i + 2) + "</span>" +
+        "<h2>" + category + "</h2>" +
+        "<p class='hint'>Pick one name for this category." +
+        (pickedElsewhere.length ? " Names you already picked in another category are crossed out." : "") +
+        "</p>";
+      const search = document.createElement("input");
+      search.className = "search";
+      search.type = "text";
+      search.placeholder = "Search a name";
+      search.autocomplete = "off";
+      search.value = card.dataset.q || "";
+      const list = document.createElement("div");
+      list.className = "names";
+      const draw = () => {
+        const q = search.value.trim().toLowerCase();
+        list.innerHTML = "";
+        for (const name of state.names) {
+          if (q && !name.toLowerCase().includes(q)) continue;
+          const blocked = pickedElsewhere.includes(name);
+          list.appendChild(nameButton(
+            name,
+            picks[i] === name,
+            blocked,
+            blocked ? "Picked in another category" : (name === voter ? "That is you" : ""),
+            () => { picks[i] = picks[i] === name ? "" : name; clearMsg(); renderAll(); }
+          ));
+        }
+        if (!list.children.length) list.innerHTML = "<p class='hint'>No name matches your search.</p>";
+      };
+      search.addEventListener("input", draw);
+      card.appendChild(search);
+      card.appendChild(list);
+      holder.appendChild(card);
+      draw();
+    });
+  }
+
+  function renderAll() {
+    renderVoters();
+    renderCategories();
+    const ready = voter && picks.every(Boolean) && !state.votedNames.includes(voter);
+    document.getElementById("submitBtn").disabled = !ready;
+  }
+
+  async function load() {
+    try {
+      const res = await fetch("/api/state");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not load the form.");
+      Object.assign(state, data);
+      document.getElementById("loading").classList.add("hidden");
+      if (!state.names.length) {
+        showMsg("Voting is not set up yet. Please check back in a bit.", "info");
+        return;
+      }
+      if (!state.votingOpen) {
+        showMsg("Voting is not open yet. Please wait for the announcement.", "info");
+        return;
+      }
+      document.getElementById("voteForm").classList.remove("hidden");
+      renderAll();
+    } catch (err) {
+      document.getElementById("loading").classList.add("hidden");
+      showMsg(err.message, "error");
+    }
+  }
+
+  document.getElementById("voterSearch").addEventListener("input", renderVoters);
+  document.getElementById("voteForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("submitBtn");
+    btn.disabled = true;
+    btn.textContent = "Submitting…";
+    try {
+      const res = await fetch("/api/vote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ voter, picks }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Your vote could not be saved.");
+      document.getElementById("voteForm").classList.add("hidden");
+      clearMsg();
+      document.getElementById("doneCard").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      showMsg(err.message, "error");
+      btn.textContent = "Submit My Vote";
+      renderAll();
+    }
+  });
+
+  load();
+</script>
+</body>
+</html>

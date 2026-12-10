@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Best in Attire Voting Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Poppins", sans-serif; background: #F4F4ED; color: #0B1E3F; min-height: 100vh; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  .kicker { text-transform: uppercase; letter-spacing: .18em; font-size: 12px; font-weight: 700; color: #FF7A1A; text-align: center; }
+  h1 { font-size: 30px; font-weight: 800; text-align: center; margin: 6px 0 20px; }
+  .card { background: #fff; border-radius: 24px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 14px rgba(11,30,63,.07); }
+  .card h2 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .hint { font-size: 13px; color: #44506b; margin-bottom: 14px; }
+  textarea, input[type="password"] { width: 100%; font: inherit; font-size: 15px; padding: 12px 14px; border: 2px solid #e3e3d8; border-radius: 14px; background: #F4F4ED; color: #0B1E3F; }
+  textarea:focus, input:focus { outline: none; border-color: #FF7A1A; }
+  textarea { min-height: 220px; resize: vertical; line-height: 1.6; }
+  .btn { font: inherit; font-size: 15px; font-weight: 700; padding: 13px 20px; border: none; border-radius: 16px; background: #FF7A1A; color: #fff; cursor: pointer; }
+  .btn.navy { background: #0B1E3F; }
+  .btn.ghost { background: #fff; color: #0B1E3F; border: 2px solid #e3e3d8; }
+  .btn.danger { background: #c93a12; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+  .status { font-size: 14px; font-weight: 600; }
+  .status .open { color: #1a7f37; }
+  .status .closed { color: #c93a12; }
+  .msg { border-radius: 16px; padding: 14px 16px; font-size: 14px; margin-bottom: 16px; display: none; }
+  .msg.error { background: #fde8e0; color: #8a2b00; display: block; }
+  .msg.info { background: #e6ebf5; color: #0B1E3F; display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eee9dc; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #44506b; }
+  td.count, th.count { text-align: right; font-weight: 700; }
+  tr.leader td { background: #fff1e6; font-weight: 700; }
+  tr.leader td:first-child::after { content: " 👑"; }
+  .voted-list { font-size: 14px; line-height: 1.8; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Year End Party 2026</div>
+  <h1>Voting Admin</h1>
+  <div id="msg" class="msg"></div>
+
+  <div id="loginCard" class="card">
+    <h2>Enter Admin PIN</h2>
+    <p class="hint">This page is for the organizer only.</p>
+    <input type="password" id="pinInput" inputmode="numeric" placeholder="Admin PIN" autocomplete="off">
+    <div class="row"><button class="btn" id="loginBtn">Open Admin</button></div>
+  </div>
+
+  <div id="adminArea" class="hidden">
+    <div class="card">
+      <h2>Voting Status</h2>
+      <p class="hint">Open voting when everyone is ready. Closing it stops new votes right away.</p>
+      <p class="status" id="statusLine"></p>
+      <div class="row">
+        <button class="btn navy" id="toggleBtn">Open Voting</button>
+        <button class="btn ghost" id="refreshBtn">Refresh Results</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Participant Names</h2>
+      <p class="hint">Paste one name per line. These are the names voters pick from, including their own.</p>
+      <textarea id="namesInput" placeholder="One name per line"></textarea>
+      <div class="row">
+        <button class="btn" id="saveNamesBtn">Save Names</button>
+        <span class="status" id="namesCount"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Who Has Voted</h2>
+      <p class="hint" id="votedSummary"></p>
+      <p class="voted-list" id="votedList"></p>
+    </div>
+
+    <div id="tallyArea"></div>
+
+    <div class="card">
+      <h2>Export and Reset</h2>
+      <p class="hint">Download the results as a CSV file, or clear all votes to start over. Resetting cannot be undone.</p>
+      <div class="row">
+        <button class="btn navy" id="exportBtn">Export Results CSV</button>
+        <button class="btn danger" id="resetBtn">Reset All Votes</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let pin = sessionStorage.getItem("biaAdminPin") || "";
+  let snapshot = null;
+  const msg = document.getElementById("msg");
+
+  function showMsg(text, kind) {
+    msg.textContent = text;
+    msg.className = "msg " + kind;
+  }
+  function clearMsg() { msg.className = "msg"; msg.textContent = ""; }
+
+  async function callAdmin(action, extra) {
+    const res = await fetch("/api/admin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-admin-pin": pin },
+      body: JSON.stringify(Object.assign({ action }, extra || {})),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Something went wrong.");
+    return data;
+  }
+
+  function render(data) {
+    snapshot = data;
+    document.getElementById("loginCard").classList.add("hidden");
+    document.getElementById("adminArea").classList.remove("hidden");
+    document.getElementById("statusLine").innerHTML = data.votingOpen
+      ? "Voting is <span class='open'>open</span>."
+      : "Voting is <span class='closed'>closed</span>.";
+    document.getElementById("toggleBtn").textContent = data.votingOpen ? "Close Voting" : "Open Voting";
+    const namesInput = document.getElementById("namesInput");
+    if (document.activeElement !== namesInput) {
+      namesInput.value = data.names.join("\n");
+    }
+    document.getElementById("namesCount").textContent = data.names.length + " names saved.";
+    document.getElementById("votedSummary").textContent =
+      data.votedCount + " of " + data.names.length + " participants have voted.";
+    document.getElementById("votedList").textContent =
+      data.votedNames.length ? data.votedNames.join(", ") : "No votes yet.";
+
+    const tallyArea = document.getElementById("tallyArea");
+    tallyArea.innerHTML = "";
+    for (const section of data.tally) {
+      const card = document.createElement("div");
+      card.className = "card";
+      let rows = "";
+      for (const row of section.rows) {
+        const leader = section.leaders.includes(row.name);
+        rows += "<tr" + (leader ? " class='leader'" : "") + "><td>" +
+          row.name.replace(/</g, "&lt;") + "</td><td class='count'>" + row.count + "</td></tr>";
+      }
+      card.innerHTML = "<h2>" + section.category + "</h2>" +
+        "<p class='hint'>" + (section.leaders.length
+          ? "Current leader: " + section.leaders.join(", ") + "."
+          : "No votes in this category yet.") + "</p>" +
+        "<table><tr><th>Name</th><th class='count'>Votes</th></tr>" + rows + "</table>";
+      tallyArea.appendChild(card);
+    }
+  }
+
+  async function run(action, extra, successText) {
+    clearMsg();
+    try {
+      const data = await callAdmin(action, extra);
+      render(data);
+      if (successText) showMsg(successText, "info");
+      return data;
+    } catch (err) {
+      showMsg(err.message, "error");
+      if (err.message === "Wrong PIN.") {
+        sessionStorage.removeItem("biaAdminPin");
+        document.getElementById("adminArea").classList.add("hidden");
+        document.getElementById("loginCard").classList.remove("hidden");
+      }
+      return null;
+    }
+  }
+
+  document.getElementById("loginBtn").addEventListener("click", async () => {
+    pin = document.getElementById("pinInput").value.trim();
+    const data = await run("login");
+    if (data) sessionStorage.setItem("biaAdminPin", pin);
+  });
+  document.getElementById("pinInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") document.getElementById("loginBtn").click();
+  });
+  document.getElementById("toggleBtn").addEventListener("click", () => {
+    if (snapshot) run("setOpen", { open: !snapshot.votingOpen },
+      snapshot.votingOpen ? "Voting is now closed." : "Voting is now open.");
+  });
+  document.getElementById("refreshBtn").addEventListener("click", () => run("tally", null, "Results refreshed."));
+  document.getElementById("saveNamesBtn").addEventListener("click", () => {
+    const names = document.getElementById("namesInput").value.split("\n");
+    run("setNames", { names }, "Names saved.");
+  });
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    if (confirm("Reset all votes? This cannot be undone.")) {
+      run("resetVotes", null, "All votes have been reset.");
+    }
+  });
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    if (!snapshot) return;
+    const esc = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+    let csv = "Category,Name,Votes\n";
+    for (const section of snapshot.tally) {
+      for (const row of section.rows) {
+        csv += [esc(section.category), esc(row.name), row.count].join(",") + "\n";
+      }
+    }
+    csv += "\nVoter," + snapshot.categories.map(esc).join(",") + ",Voted At\n";
+    for (const vote of snapshot.votes) {
+      csv += [esc(vote.voter)].concat(vote.picks.map(esc), [esc(vote.votedAt)]).join(",") + "\n";
+    }
+    const blob = new Blob([csv], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "best-in-attire-results.csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  if (pin) run("login");
+</script>
+</body>
+</html>
