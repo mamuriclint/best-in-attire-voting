@@ -29,6 +29,10 @@
   .done h2 { font-size: 24px; font-weight: 800; margin-bottom: 8px; }
   .done p { font-size: 14px; color: #44506b; }
   .hidden { display: none; }
+  .winner-card { text-align: center; padding: 28px 20px; }
+  .winner-card .cat { text-transform: uppercase; letter-spacing: .14em; font-size: 12px; font-weight: 700; color: #FF7A1A; margin-bottom: 6px; }
+  .winner-card .name { font-size: 26px; font-weight: 800; line-height: 1.25; }
+  .winner-card .votes { font-size: 13px; color: #44506b; margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -40,6 +44,8 @@
   <div id="msg" class="msg"></div>
 
   <div id="loading" class="card done"><p>Loading the voting form…</p></div>
+
+  <div id="winnersCard" class="hidden"></div>
 
   <div id="doneCard" class="card done hidden">
     <div class="big">🎉</div>
@@ -125,6 +131,26 @@
     document.getElementById("submitBtn").disabled = !ready;
   }
 
+  function showWinners(results) {
+    const holder = document.getElementById("winnersCard");
+    holder.innerHTML = "<div class='card done'><div class='big'>🏆</div>" +
+      "<h2>Best in Attire Winners</h2><p>Voting is closed. Here are the winners.</p></div>";
+    for (const section of results) {
+      const card = document.createElement("div");
+      card.className = "card winner-card";
+      const names = section.winners.map((w) => "👑 " + w.name).join("<br>");
+      const count = section.winners.length ? section.winners[0].count : 0;
+      card.innerHTML = "<div class='cat'>" + section.category + "</div>" +
+        "<div class='name'>" + (names || "No winner") + "</div>" +
+        (section.winners.length
+          ? "<div class='votes'>" + count + (count === 1 ? " vote" : " votes") +
+            (section.winners.length > 1 ? " each, tied" : "") + "</div>"
+          : "");
+      holder.appendChild(card);
+    }
+    holder.classList.remove("hidden");
+  }
+
   async function load() {
     try {
       const res = await fetch("/api/state");
@@ -137,7 +163,11 @@
         return;
       }
       if (!state.votingOpen) {
-        showMsg("Voting is not open yet. Please wait for the announcement.", "info");
+        if (data.results) {
+          showWinners(data.results);
+        } else {
+          showMsg("Voting is not open yet. Please wait for the announcement.", "info");
+        }
         return;
       }
       document.getElementById("voteForm").classList.remove("hidden");

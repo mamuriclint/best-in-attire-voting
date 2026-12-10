@@ -135,6 +135,21 @@
 
     const tallyArea = document.getElementById("tallyArea");
     tallyArea.innerHTML = "";
+    if (!data.votingOpen && data.votedCount > 0) {
+      const banner = document.createElement("div");
+      banner.className = "card";
+      let html = "<h2>🏆 Winners</h2><p class='hint'>Voting is closed. These winners are now shown on the public page.</p>";
+      for (const section of data.tally) {
+        const winners = section.rows.filter((r) => section.leaders.includes(r.name));
+        html += "<p style='margin:8px 0'><strong>" + section.category + ":</strong> " +
+          (winners.length
+            ? winners.map((w) => "👑 " + w.name).join(", ") + " (" + winners[0].count +
+              (winners[0].count === 1 ? " vote" : " votes") + (winners.length > 1 ? " each, tied" : "") + ")"
+            : "No winner") + "</p>";
+      }
+      banner.innerHTML = html;
+      tallyArea.appendChild(banner);
+    }
     for (const section of data.tally) {
       const card = document.createElement("div");
       card.className = "card";
@@ -146,7 +161,7 @@
       }
       card.innerHTML = "<h2>" + section.category + "</h2>" +
         "<p class='hint'>" + (section.leaders.length
-          ? "Current leader: " + section.leaders.join(", ") + "."
+          ? (data.votingOpen ? "Current leader: " : "Winner: ") + section.leaders.join(", ") + "."
           : "No votes in this category yet.") + "</p>" +
         "<table><tr><th>Name</th><th class='count'>Votes</th></tr>" + rows + "</table>";
       tallyArea.appendChild(card);
