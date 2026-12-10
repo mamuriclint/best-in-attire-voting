@@ -15,6 +15,7 @@ export default async function handler(req, res) {
         ? tallyVotes(config.names, votes).map((section) => ({
             category: section.category,
             winners: section.rows.filter((r) => section.leaders.includes(r.name)),
+            tally: section.rows.filter((r) => r.count > 0),
           }))
         : null,
     });
