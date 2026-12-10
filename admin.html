@@ -217,9 +217,13 @@
         csv += [esc(section.category), esc(row.name), row.count].join(",") + "\n";
       }
     }
-    csv += "\nVoter," + snapshot.categories.map(esc).join(",") + ",Voted At\n";
+    const manilaTime = (iso) => new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+    }).format(new Date(iso)).replace(", ", " ");
+    csv += "\nVoter," + snapshot.categories.map(esc).join(",") + ",Voted At (Manila Time)\n";
     for (const vote of snapshot.votes) {
-      csv += [esc(vote.voter)].concat(vote.picks.map(esc), [esc(vote.votedAt)]).join(",") + "\n";
+      csv += [esc(vote.voter)].concat(vote.picks.map(esc), [esc(manilaTime(vote.votedAt))]).join(",") + "\n";
     }
     const blob = new Blob([csv], { type: "text/csv" });
     const a = document.createElement("a");
