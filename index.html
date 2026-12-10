@@ -10,6 +10,18 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: "Poppins", sans-serif; background: #F4F4ED; color: #0B1E3F; min-height: 100vh; }
   .wrap { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+  .wrap.wide { max-width: 1280px; }
+  @media (min-width: 900px) {
+    .wrap.wide .winners-row { gap: 20px; }
+    .wrap.wide .winner-card { padding: 20px 20px 26px; }
+    .wrap.wide .winner-card .cat { font-size: 14px; }
+    .wrap.wide .winner-card .name { font-size: 28px; }
+    .wrap.wide .winner-card .votes { font-size: 15px; }
+    .wrap.wide .winner-card .tally-row { font-size: 16px; padding: 5px 0; }
+    .wrap.wide .winners-head h2 { font-size: 34px; }
+    .wrap.wide .winners-head .big { font-size: 52px; }
+    .wrap.wide h1 { font-size: 44px; }
+  }
   .kicker { text-transform: uppercase; letter-spacing: .18em; font-size: 12px; font-weight: 700; color: #FF7A1A; text-align: center; }
   h1 { font-size: 32px; font-weight: 800; text-align: center; margin: 6px 0 8px; }
   .sub { text-align: center; font-size: 14px; color: #44506b; margin-bottom: 24px; }
@@ -264,6 +276,7 @@
   });
 
   function showWinners(results) {
+    document.querySelector(".wrap").classList.add("wide");
     const holder = document.getElementById("winnersCard");
     holder.innerHTML = "<div class='card winners-head'><div class='big'>🏆</div>" +
       "<h2>Best in Attire Winners</h2><p>Voting is closed. Here are the winners.</p></div>";
