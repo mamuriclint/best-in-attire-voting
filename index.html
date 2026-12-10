@@ -17,16 +17,8 @@
   .card h2 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
   .card .hint { font-size: 13px; color: #44506b; margin-bottom: 14px; }
   .step { display: inline-block; background: #0B1E3F; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; border-radius: 999px; padding: 3px 10px; margin-bottom: 10px; }
-  .search { width: 100%; font: inherit; font-size: 15px; padding: 12px 14px; border: 2px solid #e3e3d8; border-radius: 14px; margin-bottom: 12px; background: #F4F4ED; color: #0B1E3F; }
-  .search:focus { outline: none; border-color: #FF7A1A; }
-  .names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 320px; overflow-y: auto; padding-right: 2px; }
-  @media (max-width: 420px) { .names { grid-template-columns: 1fr; } }
-  .name-btn { font: inherit; font-size: 14px; font-weight: 500; text-align: left; padding: 12px 14px; border: 2px solid #e3e3d8; border-radius: 14px; background: #fff; color: #0B1E3F; cursor: pointer; }
-  .name-btn:hover:not(:disabled) { border-color: #FF7A1A; }
-  .name-btn.selected { background: #0B1E3F; border-color: #0B1E3F; color: #fff; font-weight: 600; }
-  .name-btn:disabled { opacity: .35; cursor: not-allowed; text-decoration: line-through; }
-  .name-btn .tag { display: block; font-size: 11px; font-weight: 600; color: #FF7A1A; text-decoration: none; }
-  .name-btn.selected .tag { color: #FFB37E; }
+  .pick { width: 100%; font: inherit; font-size: 16px; font-weight: 500; padding: 14px; border: 2px solid #e3e3d8; border-radius: 14px; background: #F4F4ED; color: #0B1E3F; appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23FF7A1A' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; }
+  .pick:focus { outline: none; border-color: #FF7A1A; }
   .submit { width: 100%; font: inherit; font-size: 17px; font-weight: 700; padding: 16px; border: none; border-radius: 18px; background: #FF7A1A; color: #fff; cursor: pointer; }
   .submit:disabled { opacity: .4; cursor: not-allowed; }
   .msg { border-radius: 16px; padding: 14px 16px; font-size: 14px; margin-bottom: 16px; display: none; }
@@ -59,9 +51,8 @@
     <div class="card">
       <span class="step">Step 1</span>
       <h2>Who Are You?</h2>
-      <p class="hint">Tap your own name so we know who is voting.</p>
-      <input class="search" id="voterSearch" type="text" placeholder="Search your name" autocomplete="off">
-      <div class="names" id="voterList"></div>
+      <p class="hint">Select your own name so we know who is voting.</p>
+      <select class="pick" id="voterSelect"></select>
     </div>
     <div id="categoryCards"></div>
     <button class="submit" id="submitBtn" type="submit" disabled>Submit My Vote</button>
@@ -81,38 +72,27 @@
   }
   function clearMsg() { msg.className = "msg"; msg.textContent = ""; }
 
-  function nameButton(name, selected, disabled, tag, onClick) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "name-btn" + (selected ? " selected" : "");
-    btn.disabled = disabled;
-    btn.textContent = name;
-    if (tag) {
-      const span = document.createElement("span");
-      span.className = "tag";
-      span.textContent = tag;
-      btn.appendChild(span);
+  function fillSelect(select, placeholder, current, disabledNames, tagFor) {
+    select.innerHTML = "";
+    const ph = document.createElement("option");
+    ph.value = "";
+    ph.textContent = placeholder;
+    select.appendChild(ph);
+    for (const name of state.names) {
+      const opt = document.createElement("option");
+      opt.value = name;
+      const tag = tagFor ? tagFor(name) : "";
+      opt.textContent = tag ? name + " (" + tag + ")" : name;
+      opt.disabled = disabledNames.includes(name) && name !== current;
+      select.appendChild(opt);
     }
-    btn.addEventListener("click", onClick);
-    return btn;
+    select.value = current;
   }
 
   function renderVoters() {
-    const q = document.getElementById("voterSearch").value.trim().toLowerCase();
-    const list = document.getElementById("voterList");
-    list.innerHTML = "";
-    for (const name of state.names) {
-      if (q && !name.toLowerCase().includes(q)) continue;
-      const alreadyVoted = state.votedNames.includes(name);
-      list.appendChild(nameButton(
-        name,
-        voter === name,
-        alreadyVoted && voter !== name,
-        alreadyVoted ? "Already voted" : "",
-        () => { voter = voter === name ? "" : name; clearMsg(); renderAll(); }
-      ));
-    }
-    if (!list.children.length) list.innerHTML = "<p class='hint'>No name matches your search.</p>";
+    const select = document.getElementById("voterSelect");
+    fillSelect(select, "Select your name", voter, state.votedNames,
+      (name) => state.votedNames.includes(name) ? "already voted" : "");
   }
 
   function renderCategories() {
@@ -125,38 +105,16 @@
       card.innerHTML =
         "<span class='step'>Step " + (i + 2) + "</span>" +
         "<h2>" + category + "</h2>" +
-        "<p class='hint'>Pick one name for this category." +
-        (pickedElsewhere.length ? " Names you already picked in another category are crossed out." : "") +
+        "<p class='hint'>Select one name for this category." +
+        (pickedElsewhere.length ? " Names you already picked in another category are greyed out." : "") +
         "</p>";
-      const search = document.createElement("input");
-      search.className = "search";
-      search.type = "text";
-      search.placeholder = "Search a name";
-      search.autocomplete = "off";
-      search.value = card.dataset.q || "";
-      const list = document.createElement("div");
-      list.className = "names";
-      const draw = () => {
-        const q = search.value.trim().toLowerCase();
-        list.innerHTML = "";
-        for (const name of state.names) {
-          if (q && !name.toLowerCase().includes(q)) continue;
-          const blocked = pickedElsewhere.includes(name);
-          list.appendChild(nameButton(
-            name,
-            picks[i] === name,
-            blocked,
-            blocked ? "Picked in another category" : (name === voter ? "That is you" : ""),
-            () => { picks[i] = picks[i] === name ? "" : name; clearMsg(); renderAll(); }
-          ));
-        }
-        if (!list.children.length) list.innerHTML = "<p class='hint'>No name matches your search.</p>";
-      };
-      search.addEventListener("input", draw);
-      card.appendChild(search);
-      card.appendChild(list);
+      const select = document.createElement("select");
+      select.className = "pick";
+      fillSelect(select, "Select a name", picks[i], pickedElsewhere,
+        (name) => pickedElsewhere.includes(name) ? "picked in another category" : (name === voter ? "that is you" : ""));
+      select.addEventListener("change", () => { picks[i] = select.value; clearMsg(); renderAll(); });
+      card.appendChild(select);
       holder.appendChild(card);
-      draw();
     });
   }
 
@@ -190,7 +148,11 @@
     }
   }
 
-  document.getElementById("voterSearch").addEventListener("input", renderVoters);
+  document.getElementById("voterSelect").addEventListener("change", (e) => {
+    voter = e.target.value;
+    clearMsg();
+    renderAll();
+  });
   document.getElementById("voteForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const btn = document.getElementById("submitBtn");
