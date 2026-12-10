@@ -11,7 +11,7 @@ const CONFIG_PATH = "config.json";
 const VOTES_PREFIX = "votes/";
 
 async function readJson(pathname) {
-  const result = await get(pathname, { access: "private" });
+  const result = await get(pathname, { access: "private", useCache: false });
   if (!result || result.statusCode !== 200 || !result.stream) return null;
   const text = await new Response(result.stream).text();
   if (!text) return null;
