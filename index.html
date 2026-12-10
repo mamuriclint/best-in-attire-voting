@@ -39,10 +39,22 @@
   .done h2 { font-size: 24px; font-weight: 800; margin-bottom: 8px; }
   .done p { font-size: 14px; color: #44506b; }
   .hidden { display: none; }
-  .winner-card { text-align: center; padding: 28px 20px; }
-  .winner-card .cat { text-transform: uppercase; letter-spacing: .14em; font-size: 12px; font-weight: 700; color: #FF7A1A; margin-bottom: 6px; }
-  .winner-card .name { font-size: 26px; font-weight: 800; line-height: 1.25; }
-  .winner-card .votes { font-size: 13px; color: #44506b; margin-top: 6px; }
+  .winners-head { text-align: center; padding: 20px 16px; }
+  .winners-head .big { font-size: 36px; margin-bottom: 6px; }
+  .winners-head h2 { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+  .winners-head p { font-size: 13px; color: #44506b; }
+  .winners-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .winner-card { text-align: center; padding: 10px 8px 14px; margin-bottom: 0; }
+  .winner-card .poster { border-radius: 12px; margin-bottom: 10px; aspect-ratio: 3 / 4; object-fit: cover; object-position: top; }
+  .winner-card .cat { text-transform: uppercase; letter-spacing: .06em; font-size: 10px; font-weight: 700; color: #FF7A1A; margin-bottom: 4px; line-height: 1.35; }
+  .winner-card .name { font-size: 15px; font-weight: 800; line-height: 1.3; overflow-wrap: break-word; }
+  .winner-card .votes { font-size: 11px; color: #44506b; margin-top: 4px; }
+  @media (max-width: 420px) {
+    .wrap { padding: 16px 10px 32px; }
+    h1 { font-size: 26px; }
+    .winner-card .name { font-size: 13px; }
+    .winner-card .cat { font-size: 9px; }
+  }
   .review-row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #eee9dc; font-size: 14px; }
   .review-row:last-child { border-bottom: none; }
   .review-row .cat { color: #44506b; }
@@ -247,8 +259,11 @@
 
   function showWinners(results) {
     const holder = document.getElementById("winnersCard");
-    holder.innerHTML = "<div class='card done'><div class='big'>🏆</div>" +
+    holder.innerHTML = "<div class='card winners-head'><div class='big'>🏆</div>" +
       "<h2>Best in Attire Winners</h2><p>Voting is closed. Here are the winners.</p></div>";
+    const row = document.createElement("div");
+    row.className = "winners-row";
+    holder.appendChild(row);
     results.forEach((section, i) => {
       const card = document.createElement("div");
       card.className = "card winner-card";
@@ -262,7 +277,7 @@
           ? "<div class='votes'>" + count + (count === 1 ? " vote" : " votes") +
             (section.winners.length > 1 ? " each, tied" : "") + "</div>"
           : "");
-      holder.appendChild(card);
+      row.appendChild(card);
     });
     holder.classList.remove("hidden");
   }
