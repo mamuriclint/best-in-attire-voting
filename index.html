@@ -82,9 +82,22 @@
   .review-row:last-child { border-bottom: none; }
   .review-row .cat { color: #7a4a63; }
   .review-row .who { font-weight: 700; text-align: right; }
+  @media (max-width: 640px) {
+    .wrap { padding: 14px 10px 20px; }
+    .kicker { font-size: 10px; }
+    h1 { font-size: 26px; margin: 2px 0 4px; }
+    .sub { font-size: 12px; margin-bottom: 12px; }
+    .progress { margin-bottom: 10px; }
+    .card { padding: 16px; margin-bottom: 10px; }
+    .card h2 { font-size: 19px; }
+    .poster { max-height: 32vh; object-fit: cover; object-position: top; margin-bottom: 10px; }
+    .desc { font-size: 12.5px; line-height: 1.45; margin-bottom: 6px; }
+    .card .hint { margin-bottom: 10px; }
+    .nav { position: sticky; bottom: 10px; z-index: 5; }
+    .btn { padding: 14px; box-shadow: 0 8px 22px rgba(74,16,48,.22); }
+  }
   @media (max-width: 420px) {
-    .wrap { padding: 16px 10px 32px; }
-    h1 { font-size: 30px; }
+    h1 { font-size: 24px; }
     .winner-card .name { font-size: 13px; }
     .winner-card .cat { font-size: 9px; }
     .winner-card .tally-row { font-size: 11px; }
