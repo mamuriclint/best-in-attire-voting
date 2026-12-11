@@ -2,6 +2,12 @@
 
 A mobile-friendly voting web app for events and contests with multiple award categories. Attendees vote from their own phones, and winners are revealed on the same page once voting closes.
 
+## Screenshots
+
+| Voting, step 1 | Category page | Winners reveal |
+|---|---|---|
+| ![Voting step 1](screenshots/voting-step1.jpg) | ![Category page](screenshots/voting-category.jpg) | ![Winners reveal](screenshots/winners.jpg) |
+
 ## How It Works
 
 ### Voting rules
