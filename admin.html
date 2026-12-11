@@ -14,7 +14,7 @@
       radial-gradient(460px 340px at 110% 0%, rgba(108,75,216,.40), transparent 70%),
       radial-gradient(380px 300px at 50% 115%, rgba(255,210,63,.45), transparent 70%),
       #FFF6E9; }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
   .kicker { text-transform: uppercase; letter-spacing: .22em; font-size: 12px; font-weight: 700; color: #FF2E88; text-align: center; }
   h1 { font-family: "Fredoka", sans-serif; font-size: 34px; font-weight: 700; text-align: center; margin: 6px 0 20px; }
   .card { background: #FFFDF7; border-radius: 28px; padding: 22px; margin-bottom: 16px; box-shadow: 0 6px 24px rgba(74,16,48,.10); border: 2px solid rgba(255,92,158,.15); }
@@ -43,6 +43,12 @@
   tr.leader td:first-child::after { content: " 👑"; }
   .voted-list { font-size: 14px; line-height: 1.8; }
   .hidden { display: none; }
+  .tally-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: start; }
+  .tally-row .card { margin-bottom: 0; padding: 16px; }
+  .tally-row .card h2 { font-size: 17px; }
+  .tally-row table { font-size: 13px; }
+  .tally-row th, .tally-row td { padding: 6px 6px; }
+  @media (max-width: 760px) { .tally-row { grid-template-columns: 1fr; } }
 
   .bg-art { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
   .bg-art svg { position: absolute; }
@@ -89,6 +95,14 @@
       </div>
     </div>
 
+    <div id="tallyArea"></div>
+
+    <div class="card">
+      <h2>Who Has Voted</h2>
+      <p class="hint" id="votedSummary"></p>
+      <p class="voted-list" id="votedList"></p>
+    </div>
+
     <div class="card">
       <h2>Participant Names</h2>
       <p class="hint">Paste one name per line. These are the names voters pick from, including their own.</p>
@@ -99,13 +113,6 @@
       </div>
     </div>
 
-    <div class="card">
-      <h2>Who Has Voted</h2>
-      <p class="hint" id="votedSummary"></p>
-      <p class="voted-list" id="votedList"></p>
-    </div>
-
-    <div id="tallyArea"></div>
 
     <div class="card">
       <h2>Export and Reset</h2>
@@ -175,6 +182,9 @@
       banner.innerHTML = html;
       tallyArea.appendChild(banner);
     }
+    const tallyRow = document.createElement("div");
+    tallyRow.className = "tally-row";
+    tallyArea.appendChild(tallyRow);
     for (const section of data.tally) {
       const card = document.createElement("div");
       card.className = "card";
@@ -189,7 +199,7 @@
           ? (data.votingOpen ? "Current leader: " : "Winner: ") + section.leaders.join(", ") + "."
           : "No votes in this category yet.") + "</p>" +
         "<table><tr><th>Name</th><th class='count'>Votes</th></tr>" + rows + "</table>";
-      tallyArea.appendChild(card);
+      tallyRow.appendChild(card);
     }
   }
 
