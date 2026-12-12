@@ -52,7 +52,9 @@
   .btn.next { background: linear-gradient(90deg, #FF2E88, #FF7A59); color: #fff; box-shadow: 0 6px 18px rgba(255,46,136,.35); }
   .btn.back { background: #FFFDF7; color: #4A1030; border: 2px solid #f3d9e6; flex: 0 0 110px; }
   .btn.startover { background: #FFFDF7; color: #8a1042; border: 2px dashed #f3a8c8; width: 100%; margin-top: 18px; font-size: 15px; padding: 13px; }
-  .prize-badge { display: inline-block; background: #FFF3C4; color: #7a5200; border: 2px solid #FFD93D; font-size: 13px; font-weight: 800; padding: 4px 12px; border-radius: 999px; margin-bottom: 10px; }
+  .prize-badge { display: inline-block; background: #FFF3C4; color: #7a5200; border: 2px solid #FFD93D; font-size: 13px; font-weight: 800; padding: 4px 12px; border-radius: 999px; white-space: nowrap; }
+  .cat-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .cat-head h2 { margin: 0; }
   .btn:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
   .msg { border-radius: 20px; padding: 14px 16px; font-size: 14px; margin-bottom: 16px; display: none; }
   .msg.error { background: #ffe3ee; color: #8a1042; display: block; }
@@ -265,8 +267,8 @@
       const pickedElsewhere = picks.filter((p, j) => j !== i && p);
       card.innerHTML =
         "<span class='step'>Step " + (page + 1) + " of " + TOTAL_PAGES + "</span>" +
-        "<div><span class='prize-badge'>" + MEDALS[i].icon + " " + MEDALS[i].label + "</span></div>" +
-        "<h2>" + MEDALS[i].icon + " " + state.categories[i] + "</h2>" +
+        "<div class='cat-head'><span class='prize-badge'>" + MEDALS[i].icon + " " + MEDALS[i].label + "</span>" +
+        "<h2>" + state.categories[i] + "</h2></div>" +
         "<img class='poster' alt='" + state.categories[i] + "' src='" + window.CATEGORY_IMAGES[info.key] + "'>" +
         "<p class='desc'><strong>Who wins:</strong> " + info.who + "</p>" +
         "<p class='desc'><strong>Vibe:</strong> " + info.vibe + "</p>" +
@@ -365,8 +367,8 @@
       const count = section.winners.length ? section.winners[0].count : 0;
       card.innerHTML =
         "<img class='poster' alt='" + section.category + "' src='" + window.CATEGORY_IMAGES[CATEGORY_INFO[i].key] + "'>" +
-        "<div><span class='prize-badge'>" + MEDALS[i].icon + " " + MEDALS[i].label + "</span></div>" +
-        "<div class='cat'>" + MEDALS[i].icon + " " + section.category + "</div>" +
+        "<div class='cat-head' style='justify-content:center'><span class='prize-badge'>" + MEDALS[i].icon + " " + MEDALS[i].label + "</span>" +
+        "<div class='cat'>" + section.category + "</div></div>" +
         "<div class='name'>" + (names || "No winner") + "</div>" +
         (section.winners.length
           ? "<div class='votes'>" + count + (count === 1 ? " vote" : " votes") +
