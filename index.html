@@ -51,6 +51,7 @@
   .btn { flex: 1; font: inherit; font-size: 16px; font-weight: 700; padding: 15px; border: none; border-radius: 999px; cursor: pointer; }
   .btn.next { background: linear-gradient(90deg, #FF2E88, #FF7A59); color: #fff; box-shadow: 0 6px 18px rgba(255,46,136,.35); }
   .btn.back { background: #FFFDF7; color: #4A1030; border: 2px solid #f3d9e6; flex: 0 0 110px; }
+  .btn.startover { background: #FFFDF7; color: #8a1042; border: 2px dashed #f3a8c8; width: 100%; margin-top: 18px; font-size: 15px; padding: 13px; }
   .btn:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
   .msg { border-radius: 20px; padding: 14px 16px; font-size: 14px; margin-bottom: 16px; display: none; }
   .msg.error { background: #ffe3ee; color: #8a1042; display: block; }
@@ -277,6 +278,17 @@
         "<h2>Review Your Vote</h2>" +
         "<p class='hint'>Check your picks before submitting. You can go back to change them.</p>" +
         rows;
+      const startOver = document.createElement("button");
+      startOver.className = "btn startover";
+      startOver.textContent = "Start Over";
+      startOver.addEventListener("click", () => {
+        voter = "";
+        picks = ["", "", ""];
+        page = 0;
+        clearMsg();
+        renderPage();
+      });
+      card.appendChild(startOver);
     }
 
     holder.appendChild(card);
