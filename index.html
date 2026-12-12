@@ -82,6 +82,11 @@
   .winner-card .tally-row .n { overflow-wrap: break-word; }
   .winner-card .tally-row .c { font-weight: 700; color: #4A1030; }
   .winner-card .tally-row.top { font-weight: 700; color: #4A1030; }
+  .ballots-wrap { overflow-x: auto; }
+  table.ballots { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+  table.ballots th { color: #7a4a63; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 8px; border-bottom: 2px dashed #f3d9e6; white-space: nowrap; }
+  table.ballots td { padding: 8px; border-bottom: 1px solid #f7e3ee; color: #4A1030; vertical-align: top; }
+  table.ballots td.voter { font-weight: 700; white-space: nowrap; }
   .review-row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 2px dashed #f3d9e6; font-size: 14px; }
   .review-row:last-child { border-bottom: none; }
   .review-row .cat { color: #7a4a63; }
@@ -350,7 +355,7 @@
     }
   });
 
-  function showWinners(results) {
+  function showWinners(results, ballots) {
     document.querySelector(".wrap").classList.add("wide");
     const holder = document.getElementById("winnersCard");
     holder.innerHTML = "<div class='card winners-head'><div class='big'>🏆</div>" +
@@ -385,7 +390,19 @@
     extractCard.className = "card";
     extractCard.style.textAlign = "center";
     extractCard.innerHTML = "<h2>Results Extract</h2>" +
-      "<p class='hint'>Download the full results file with every name and vote count per category.</p>";
+      "<p class='hint'>Full voter-by-voter breakdown below. Download the results file for the complete tally and every ballot.</p>";
+    if (ballots && ballots.length) {
+      const order = [0, 2, 1];
+      let table = "<div class='ballots-wrap'><table class='ballots'><thead><tr><th>Voter</th>" +
+        order.map((i) => "<th>" + MEDALS[i].icon + " " + results[i].category + "</th>").join("") +
+        "</tr></thead><tbody>";
+      ballots.forEach((b) => {
+        table += "<tr><td class='voter'>" + b.voter + "</td>" +
+          order.map((i) => "<td>" + b.picks[i] + "</td>").join("") + "</tr>";
+      });
+      table += "</tbody></table></div>";
+      extractCard.innerHTML += table;
+    }
     const download = document.createElement("button");
     download.className = "btn next";
     download.style.maxWidth = "360px";
@@ -398,6 +415,14 @@
           csv += [esc(results[i].category), esc(MEDALS[i].label), esc(r.name), r.count].join(",") + "\n";
         });
       });
+      if (ballots && ballots.length) {
+        csv += "\nVoter," + [0, 2, 1].map((i) => esc(results[i].category)).join(",") + ",Voted At (Manila Time)\n";
+        const fmt = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" });
+        ballots.forEach((b) => {
+          csv += [esc(b.voter)].concat([0, 2, 1].map((i) => esc(b.picks[i])))
+            .concat(esc(b.votedAt ? fmt.format(new Date(b.votedAt)) : "")).join(",") + "\n";
+        });
+      }
       const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
       const a = document.createElement("a");
       a.href = url;
@@ -423,7 +448,7 @@
       }
       if (!state.votingOpen) {
         if (data.results) {
-          showWinners(data.results);
+          showWinners(data.results, data.ballots);
         } else {
           showMsg("Voting is not open yet. Please wait for the announcement.", "info");
         }

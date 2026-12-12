@@ -18,6 +18,9 @@ export default async function handler(req, res) {
             tally: section.rows,
           }))
         : null,
+      ballots: !config.votingOpen && votes.length
+        ? votes.map((v) => ({ voter: v.voter, picks: v.picks, votedAt: v.votedAt }))
+        : null,
     });
   } catch (err) {
     console.error(err);
