@@ -373,14 +373,40 @@
           ? "<div class='votes'>" + count + (count === 1 ? " vote" : " votes") +
             (section.winners.length > 1 ? " each, tied" : "") + "</div>"
           : "") +
-        (section.tally && section.tally.length
-          ? "<div class='tally'>" + section.tally.map((r) =>
+        (section.tally && section.tally.some((r) => r.count > 0)
+          ? "<div class='tally'>" + section.tally.filter((r) => r.count > 0).map((r) =>
               "<div class='tally-row" + (section.winners.some((w) => w.name === r.name) ? " top" : "") +
               "'><span class='n'>" + r.name + "</span><span class='c'>" + r.count + "</span></div>"
             ).join("") + "</div>"
           : "");
       row.appendChild(card);
     });
+    const extractCard = document.createElement("div");
+    extractCard.className = "card";
+    extractCard.style.textAlign = "center";
+    extractCard.innerHTML = "<h2>Results Extract</h2>" +
+      "<p class='hint'>Download the full results file with every name and vote count per category.</p>";
+    const download = document.createElement("button");
+    download.className = "btn next";
+    download.style.maxWidth = "360px";
+    download.textContent = "Download Results Extract (CSV)";
+    download.addEventListener("click", () => {
+      const esc = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+      let csv = "Category,Prize,Name,Votes\n";
+      [0, 2, 1].forEach((i) => {
+        results[i].tally.forEach((r) => {
+          csv += [esc(results[i].category), esc(MEDALS[i].label), esc(r.name), r.count].join(",") + "\n";
+        });
+      });
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "best-in-attire-results.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+    extractCard.appendChild(download);
+    holder.appendChild(extractCard);
     holder.classList.remove("hidden");
   }
 
